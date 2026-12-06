@@ -1,0 +1,36 @@
+<%- include('partials/header') %> 
+
+<h1>Log in</h1>
+
+<div class="panel form">
+  <%- include('partials/errors') %>
+
+    <!-- confirms username is valid -->
+    <form action="/login" method="post">
+    <div class="field">
+        <label for="username">Username</label> 
+        <input type="text" id="username" name="username"
+        value="<%= typeof values !== 'undefined' && values.username ? values.username : '' %>"
+        autocomplete="username" required>
+    </div>
+
+    <!-- takes password and confirms if it is valid -->
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password"
+        autocomplete="current-password" required>
+    </div>
+
+    <!--  show password checkbox to toggle the password field between text and password types -->
+    <!--  same for password fields in the register and login page -->
+    <label class="show-pw">
+        <input type="checkbox" onchange="document.getElementById('password').type = this.checked ? 'text' : 'password'"> Show password
+    </label>
+
+    <button class="button" type="submit">Log in</button>
+  </form>
+
+  <p class="hint">Don't have an account? <a href="/register">Register</a></p>
+</div>
+
+<%- include('partials/footer') %>

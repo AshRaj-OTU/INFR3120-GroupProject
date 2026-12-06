@@ -1,0 +1,91 @@
+<%- include('partials/header') %>
+
+<h1>Create an account</h1>
+
+<div class="panel form">
+  <%- include('partials/errors') %>
+
+  <form action="/register" method="post" id="register-form">
+    <div class="field">
+    <!-- nothing special for ts -->
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username"
+        value="<%= typeof values !== 'undefined' && values.username ? values.username : '' %>"
+        minlength="3" maxlength="30" autocomplete="username" required>
+    </div>
+
+    <!-- check if the email format is valid -->
+    <div class="field">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email"
+        value="<%= typeof values !== 'undefined' && values.email ? values.email : '' %>"
+        autocomplete="email" required>
+    </div>
+
+    <!-- min length 8 password compulsory -->
+    <div class="field-row">
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password"
+          minlength="8" autocomplete="new-password" required> 
+        <small>At least 8 characters.</small>
+      </div>
+
+    <!-- ts same as password field but used to confirm password -->
+    <div class="field">
+        <label for="confirmPassword">Confirm password</label>
+        <input type="password" id="confirmPassword" name="confirmPassword"
+            minlength="8" autocomplete="new-password" required> 
+        <small class="field-error" id="match-error" hidden>Passwords do not match.</small>
+        </div>
+    </div>
+
+    <!--  show password checkbox to toggle the password field between text and password types -->
+    <!--  same for password fields in the register and login page dont change ts-->
+    <label class="show-pw">
+        <input type="checkbox" id="show-passwords"> Show passwords
+    </label>
+
+    <button class="button" type="submit">Register</button>
+    </form>
+
+    <!-- option to go to the login page -->
+    <p class="hint">Already have an account? <a href="/login">Log in</a></p>
+
+</div>
+
+<script>
+  var form = document.getElementById('register-form');
+  var pw = document.getElementById('password');
+  var confirmPw = document.getElementById('confirmPassword');
+  var matchError = document.getElementById('match-error');
+
+  // ts is to check the passwords, if they match
+  function checkMatch() { 
+    var mismatch = confirmPw.value !== '' && pw.value !== confirmPw.value;
+    matchError.hidden = !mismatch;
+    // ts tells the browser the field is invalid so submit is blocked
+    confirmPw.setCustomValidity(mismatch ? 'Passwords do not match.' : '');
+  }
+
+  // Re-check every time if password box changes
+  pw.addEventListener('input', checkMatch);
+  confirmPw.addEventListener('input', checkMatch);
+
+  //check on submit, and show the browser's message if needed
+  form.addEventListener('submit', function (e) {
+    checkMatch();
+    if (!form.checkValidity()) {
+      e.preventDefault();
+      form.reportValidity();
+    }
+  });
+    // goes for BOTH password fields and shows the passwords
+  document.getElementById('show-passwords').addEventListener('change', function () {
+    var type = this.checked ? 'text' : 'password';
+    pw.type = type;
+    confirmPw.type = type;
+  });
+</script>
+
+<%- include('partials/footer') %>

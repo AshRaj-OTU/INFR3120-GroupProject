@@ -188,3 +188,23 @@ fieldset { border: 1px solid #ddd; border-radius: 6px; padding: 16px; margin: 0 
 }
 .schedule th:first-child { background: #f2f2f2; }
 button:disabled {opacity:.5;cursor:not-allowed;}
+
+/* ---------------------------------- NEW STUFF ----------------------------------*/
+/* some classes were kept same form the older draft to keep a consistent style */
+input[type="password"], input[type="text"], input[type="email"], select, textarea {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  font: inherit;
+  background: #fff;
+}
+
+
+/* ts just styles the massage which is displayed when passwords don't match */
+.field-error { color: #c0392b; font-weight: 600; }
+input:user-invalid { border-color: #c0392b; }
+
+/*keep the hidden attribute always over display rules */
+[hidden] { display: none !important; }
+.show-pw { display: flex; align-items: center; gap: 6px; font-weight: 400; margin-bottom: 16px; cursor: pointer; }
