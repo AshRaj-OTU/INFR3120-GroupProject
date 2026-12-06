@@ -3,21 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
   <title><%= title %> | <%= siteName %></title>
   <link rel="stylesheet" href="/stylesheets/style.css">
 </head>
 <body>
+  <% var loggedIn = typeof user !== 'undefined' && user;  %>
   <header class="site-header">
     <a class="brand" href="/">
-      <!-- Replace the placeholder with the final team-created logo. -->
-      <img class="logo" src="/images/logo.png" alt="Team logo">
+      <img class="logo" src="/images/logo.png" alt="CampusReserve team logo">
       <span class="brand-name"><%= siteName %></span>
     </a>
     <nav class="site-nav">
-      <a href="/rooms">Book a room</a>
-      <a href="/equipment">Book equipment</a>
-      <a href="/bookings">All bookings</a>
-      <a href="/rules">Rules</a>
+      <% if (loggedIn) { %>
+        <a href="/rooms">Book a room</a>
+        <a href="/equipment">Book equipment</a>
+        <a href="/bookings/mine">My bookings</a>
+        <a href="/bookings">All bookings</a>
+        <a href="/rules">Rules</a>
+        <span class="nav-user">Hi, <%= user.username %></span>
+        <!-- Logout is a POST form: Passport's logout expects POST -->
+        <form action="/logout" method="post" class="nav-logout">
+          <button type="submit">Logout</button>
+        </form>
+      <% } else { %>
+        <a href="/login">Login</a>
+      <% } %>
     </nav>
   </header>
   <main>

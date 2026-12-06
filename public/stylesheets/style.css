@@ -1,28 +1,47 @@
-/* Campus Booking - simple neutral styles (no colour, just spacing and structure) */
+/* campus booking styles. colours come from our CampusReserve logo (navy + orange) */
 
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  color: #222;
-  background: #fafafa;
+/* all the main colours live here so we only change them in one spot */
+:root {
+  --navy: #1f3a5f;
+  --navy-dark: #152a45;
+  --orange: #f07c1b;
+  --orange-dark: #d4660c;
+  --bg: #f5f7fa;
+  --border: #dde3ea;
+  --text: #1e2a38;
+  --muted: #5f6b7a;
+  --danger: #c0392b;
 }
 
+/* padding and borders count inside the width so boxes don't overflow */
+* { box-sizing: border-box; }
+
+/* ts makes anything with the hidden attribute actually stay hidden, even if another rule sets display */
+[hidden] { display: none !important; }
+
+/* base font and page colours, to keep them consistent */
+body {
+  margin: 0;
+  font: 16px/1.5 "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* keeps page content centred */
 main {
   max-width: 960px;
   margin: 0 auto;
   padding: 32px 20px 48px;
 }
 
-h1, h2 { line-height: 1.2; margin: 0 0 16px; }
+h1, h2 { line-height: 1.2; margin: 0 0 16px; color: var(--navy); }
 h1 { font-size: 2rem; }
 h2 { font-size: 1.35rem; margin-top: 32px; }
 
-a { color: #222; }
-a:hover { color: #000; }
+a { color: var(--navy); }
+a:hover { color: var(--orange); }
 
-/* Header: logo + site name on the left, links on the right */
+/* header: logo and site name on the left, nav on the right. orange line along the bottom */
 .site-header {
   display: flex;
   justify-content: space-between;
@@ -31,7 +50,8 @@ a:hover { color: #000; }
   gap: 12px;
   padding: 14px 24px;
   background: #fff;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 3px solid var(--orange);
+  box-shadow: 0 2px 8px rgba(0,0,0,.04);
 }
 .brand {
   display: flex;
@@ -41,170 +61,46 @@ a:hover { color: #000; }
   font-weight: 700;
   font-size: 1.15rem;
 }
+.brand-name { color: var(--navy); }
 .logo { height: 80px; width: auto; }
-.site-nav { display: flex; gap: 20px; flex-wrap: wrap; }
-.site-nav a { text-decoration: none; }
-.site-nav a:hover { text-decoration: underline; }
 
-/* Footer */
+/* nav links. they wrap onto a new line on small screens */
+.site-nav { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.site-nav a { text-decoration: none; color: var(--navy); font-weight: 600; }
+.site-nav a:hover { color: var(--orange); }
+
+/* the "hi, username" text that shows when you're logged in */
+.nav-user { color: var(--muted); }
+
+/* logout is a form (passport wants POST) so ts makes the button look like the other nav links */
+.nav-logout { display: inline; margin: 0; }
+.nav-logout button {
+  background: none; border: none; padding: 0;
+  font: inherit; font-weight: 600; color: var(--navy); cursor: pointer;
+}
+.nav-logout button:hover { color: var(--orange); }
+
+/* footer at the bottom of every page */
 .site-footer {
   text-align: center;
   padding: 20px;
-  border-top: 1px solid #ddd;
-  color: #666;
+  background: var(--navy);
+  color: #c8d3e0;
   font-size: 0.9rem;
 }
 
-/* Hero section on the home page */
+/* big navy banner on the home page */
 .hero {
-  background: #fff;
-  border: 1px solid #ddd;
-  border-radius: 8px;
+  background: linear-gradient(135deg, var(--navy), var(--navy-dark));
+  border-radius: 10px;
   padding: 40px 32px;
   margin-bottom: 32px;
   text-align: center;
-}
-.hero h1 { font-size: 2.4rem; }
-.hero p { margin: 0 0 20px; color: #555; }
-
-/* Buttons */
-.button {
-  display: inline-block;
-  padding: 10px 20px;
-  margin: 4px;
-  border: 1px solid #222;
-  border-radius: 6px;
-  background: #222;
   color: #fff;
-  font: inherit;
-  text-decoration: none;
-  cursor: pointer;
 }
-.button:hover { background: #fff; color: #222; }
+.hero h1 { font-size: 2.4rem; color: #fff; }
+.hero p { margin: 0 0 20px; color: #d6e0ec; }
 
-/* Tables (bookings list and schedule grid) */
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: #fff;
-  border: 1px solid #ddd;
-  margin-bottom: 16px;
-}
-th, td {
-  padding: 10px 12px;
-  text-align: left;
-  border-bottom: 1px solid #eee;
-}
-th {
-  background: #f2f2f2;
-  font-weight: 600;
-  border-bottom: 1px solid #ddd;
-}
-tbody tr:hover { background: #f7f7f7; }
-
-/* Cards that hold forms */
-.panel {
-  background: #fff;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 24px;
-  margin-bottom: 24px;
-}
-.panel.form { max-width: 600px; }
-
-/* Form fields */
-.field { margin-bottom: 16px; }
-.field label, legend { display: block; font-weight: 600; margin-bottom: 6px; }
-.field-row { display: flex; gap: 16px; }
-.field-row .field { flex: 1; }
-
-input[type="text"], input[type="email"], select, textarea {
-  width: 100%;
-  padding: 9px 10px;
-  border: 1px solid #bbb;
-  border-radius: 6px;
-  font: inherit;
-  background: #fff;
-}
-input[readonly] { background: #f2f2f2; color: #555; }
-input:focus, select:focus, textarea:focus { outline: 2px solid #222; outline-offset: 1px; }
-
-small, .hint { display: block; color: #666; font-size: 0.85rem; margin-top: 4px; }
-.optional { font-weight: 400; color: #777; }
-
-fieldset { border: 1px solid #ddd; border-radius: 6px; padding: 16px; margin: 0 0 16px; }
-.date-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
-.date-grid label { font-weight: 400; }
-
-/* Messages */
-.errors, .warning, .success {
-  border: 1px solid #999;
-  border-left-width: 4px;
-  border-radius: 6px;
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  background: #f5f5f5;
-}
-.errors ul { margin: 0; padding-left: 18px; }
-
-/* Booking summary on the confirmation page */
-.summary {
-  display: grid;
-  grid-template-columns: 140px 1fr;
-  gap: 8px 16px;
-  margin: 20px 0;
-}
-.summary dt { font-weight: 600; color: #555; }
-.summary dd { margin: 0; }
-
-/* Numbered steps and rule lists */
-.steps, .rules { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px 16px 16px 36px; }
-.steps li, .rules li { margin-bottom: 6px; }
-
-/* Small screens */
-@media (max-width: 640px) {
-  .field-row { flex-direction: column; gap: 0; }
-  .site-header { justify-content: center; }
-  .hero { padding: 28px 16px; }
-}
-
-
-/* Wide schedule grid: stays in the centred column and scrolls sideways */
-.table-scroll {
-  overflow-x: auto;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  margin-bottom: 16px;
-}
-.table-scroll table { border: none; margin: 0; }
-
-/* Keep "Cisco Pod 12" and "9:00 AM" on one line, centre the cells */
-.schedule th, .schedule td { white-space: nowrap; text-align: center; }
-.schedule th:first-child, .schedule td:first-child {
-  text-align: left;
-  position: sticky;   /* time column stays visible while scrolling */
-  left: 0;
-  background: #fff;
-}
-.schedule th:first-child { background: #f2f2f2; }
-button:disabled {opacity:.5;cursor:not-allowed;}
-
-/* ---------------------------------- NEW STUFF ----------------------------------*/
-/* some classes were kept same form the older draft to keep a consistent style */
-input[type="password"], input[type="text"], input[type="email"], select, textarea {
-  width: 100%;
-  padding: 9px 10px;
-  border: 1px solid #bbb;
-  border-radius: 6px;
-  font: inherit;
-  background: #fff;
-}
-
-
-/* ts just styles the massage which is displayed when passwords don't match */
-.field-error { color: #c0392b; font-weight: 600; }
-input:user-invalid { border-color: #c0392b; }
-
-/*keep the hidden attribute always over display rules */
-[hidden] { display: none !important; }
-.show-pw { display: flex; align-items: center; gap: 6px; font-weight: 400; margin-bottom: 16px; cursor: pointer; }
+/* hero buttons are orange so they stand out against the navy */
+.hero .button { background: var(--orange); border-color: var(--orange); }
+.hero .button:hover { background: #fff; color: var(--navy); border-color: #fff; }

@@ -32,6 +32,7 @@ app.use('/',indexRouter);
 if(process.env.ENABLE_DEMO==='true'&&app.get('env')!=='production'){
   app.use('/api/bookings',apiRouter);
   app.use('/demo',require('./routes/demo'));
+    app.use('/preview',require('./routes/preview-b'));   //preview ONLY
 }
 // Shared routes from all three group members.
 app.use('/rooms',require('./routes/rooms'));
@@ -49,3 +50,4 @@ app.use(function(err,req,res,next){
   });
 });
 module.exports=app;
+
