@@ -1,0 +1,58 @@
+<%- include('../partials/header') %>
+
+<h1>My bookings</h1>
+
+<%# if there's no bookings (or the route didn't send any) ts shows a message and two buttons instead of an empty table %>
+<% if (typeof bookings === 'undefined' || bookings.length === 0) { %>
+  <div class="panel empty-state">
+    <p>You have no upcoming bookings yet.</p>
+    <a class="button" href="/rooms">Book a study room</a>
+    <a class="button button-outline" href="/equipment">Book lab equipment</a>
+  </div>
+<% } else { %>
+  <%# table-scroll lets the table scroll sideways on small screens %>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Booked</th>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Description</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <%# one row per booking. b is the booking for that row %>
+        <% bookings.forEach(function(b) { %>
+          <tr>
+            <%# coloured tag, the class ends up as tag-room or tag-equipment %>
+            <td><span class="tag tag-<%= b.kind %>"><%= b.kind === 'room' ? 'Study room' : 'Equipment' %></span></td>
+
+            <%# rooms just show the room name, equipment shows the lab and the item %>
+            <td><%= b.kind === 'room' ? b.resourceName : b.labName + ' – ' + b.resourceName %></td>
+
+            <%# formatDate and formatTime come from app.js (app.locals) so every page can use them %>
+            <td><%= formatDate(b.date) %></td>
+            <td><%= formatTime(b.start) %> – <%= formatTime(b.end) %></td>
+            <td><%= b.title %></td>
+
+            <td class="actions">
+              <%# edit goes to the edit page for ts booking %>
+              <a class="button button-small" href="/bookings/<%= b._id %>/edit">Edit</a>
+
+              <%# cancel is a POST form so a link click can't delete anything. the confirm popup double checks first %>
+              <form action="/bookings/<%= b._id %>/delete" method="post" class="inline-form"
+                onsubmit="return confirm('Cancel this booking? This cannot be undone.');">
+                <button type="submit" class="button button-small button-danger">Cancel</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

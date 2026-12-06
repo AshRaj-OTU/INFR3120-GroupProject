@@ -1,0 +1,79 @@
+<%- include('../partials/header') %>
+
+<h1>Edit booking</h1>
+
+<div class="panel form">
+  <%# shows what you're editing up top so you know which booking ts is %>
+  <p class="booking-summary">
+    <strong><%= booking.kind === 'room' ? 'Study room' : 'Equipment' %>:</strong>
+    <%= booking.kind === 'room' ? booking.resourceName : booking.labName + ' – ' + booking.resourceName %>
+  </p>
+
+  <%# server errors show here, like if the new time clashes with someone else's booking %>
+  <%- include('../partials/errors') %>
+
+  <%# form sends to the edit route with the booking id in the url %>
+  <form action="/bookings/<%= booking._id %>/edit" method="post" id="edit-form">
+    <%# every field starts filled in with the booking's current values %>
+    <div class="field">
+      <label for="date">Date</label>
+      <input type="date" id="date" name="date" value="<%= booking.date %>" required>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="startTime">Start time</label>
+        <%# step 1800 means 30 minute steps, same as the booking slots %>
+        <input type="time" id="startTime" name="startTime" step="1800"
+          value="<%= booking.startTime %>" required>
+      </div>
+      <div class="field">
+        <label for="endTime">End time</label>
+        <input type="time" id="endTime" name="endTime" step="1800"
+          value="<%= booking.endTime %>" required>
+        <%# hidden until the script below finds a bad time %>
+        <small class="field-error" id="time-error" hidden>End time must be after start time.</small>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="title">Description</label>
+      <%# maxlength 40 matches the limit in the equipment route %>
+      <input type="text" id="title" name="title" maxlength="40"
+        value="<%= booking.title || '' %>" required>
+    </div>
+
+    <button class="button" type="submit">Save changes</button>
+    <a class="button button-outline" href="/bookings/mine">Back</a>
+  </form>
+</div>
+
+<script>
+  // grab the form and the two time boxes
+  var form = document.getElementById('edit-form');
+  var start = document.getElementById('startTime');
+  var end = document.getElementById('endTime');
+  var timeError = document.getElementById('time-error');
+
+  // ts checks the end time is after the start time.
+  // times are "HH:MM" text, so comparing them as strings works
+  function checkTimes() {
+    var bad = start.value && end.value && end.value <= start.value;
+    timeError.hidden = !bad;
+    // marks the field invalid so the browser won't submit the form
+    end.setCustomValidity(bad ? 'End time must be after start time.' : '');
+  }
+
+  // check again whenever either time changes
+  start.addEventListener('input', checkTimes);
+  end.addEventListener('input', checkTimes);
+
+  // one last check on submit. if anything's wrong the browser points at the bad field
+  form.addEventListener('submit', function (e) {
+    checkTimes();
+    if (!form.checkValidity()) { e.preventDefault(); form.reportValidity(); }
+  });
+  // the server still has to check all of ts too, anyone can skip browser JS
+</script>
+
+<%- include('../partials/footer') %>
