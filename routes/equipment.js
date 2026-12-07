@@ -9,6 +9,7 @@ var schedule = require('../lib/equipmentSchedule');
 var createBooking = require('../lib/createBooking');
 var roomSchedule=require('../lib/schedule');
 var sendConfirmation=require('../lib/mailer');
+var requireLogin=require('../middleware/requireLogin');
 
 function findLab(id) {
   return config.labs.find(function(lab) { return lab.id === id; });
@@ -80,7 +81,7 @@ router.get('/schedule', async function(req, res, next) {
 });
 
 /* GET /equipment/new?item=&date=&start= : the booking form for one open slot. */
-router.get('/new', async function(req, res, next) {
+router.get('/new', requireLogin, async function(req, res, next) {
   try {
     var found = findItem(req.query.item);
     var date = req.query.date || '';
@@ -96,7 +97,7 @@ router.get('/new', async function(req, res, next) {
 });
 
 /* POST /equipment: validate and save through the shared backend. */
-router.post('/',async function(req,res,next){
+router.post('/',requireLogin,async function(req,res,next){
   try{
     var found=findItem(req.body.item);
     var date=req.body.date||'';
@@ -110,7 +111,7 @@ router.post('/',async function(req,res,next){
     if(!title||title.length>40) errors.push('Enter a description of 1 to 40 characters.');
     if(errors.length){res.status(400);return await showForm(res,found,date,start,errors,req.body);}
     try{
-      var booking=await createBooking({bookingType:'equipment',resourceId:found.item.id,resourceName:found.item.name,labName:found.lab.name,studentName:title,studentNumber:req.body.studentNumber,email:req.body.email,date:date,startTime:roomSchedule.minutesToValue(start),endTime:roomSchedule.minutesToValue(start+duration),title:title,notes:req.body.notes||''});
+      var booking=await createBooking({userId:req.user._id,bookingType:'equipment',resourceId:found.item.id,resourceName:found.item.name,labName:found.lab.name,studentName:title,studentNumber:req.body.studentNumber,email:req.body.email,date:date,startTime:roomSchedule.minutesToValue(start),endTime:roomSchedule.minutesToValue(start+duration),title:title,notes:req.body.notes||''});
     }catch(error){
       if([400,409,503].includes(error.status)){
         res.status(error.status);

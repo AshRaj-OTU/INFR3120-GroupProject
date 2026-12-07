@@ -1,6 +1,7 @@
 var mongoose=require('mongoose');
 // Rooms and equipment use the same collection and field names.
 var bookingSchema=new mongoose.Schema({
+  userId:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true},
   bookingType:{type:String,required:true,enum:['room','equipment']},
   resourceId:{type:String,required:true,trim:true,maxlength:80},
   studentName:{type:String,required:true,trim:true,maxlength:120},
