@@ -2,7 +2,7 @@ var assert=require('assert');
 var validateBooking=require('../lib/validateBooking');
 var overlapQuery=require('../lib/createBooking').overlapQuery;
 var sample={
-  bookingType:'room',resourceId:'Room-101',studentName:'Test Student',
+  userId:'507f1f77bcf86cd799439011',bookingType:'room',resourceId:'Room-101',studentName:'Test Student',
   studentNumber:'100000001',email:'Test@example.com',date:'2027-01-15',
   startTime:'10:00',endTime:'11:00'
 };

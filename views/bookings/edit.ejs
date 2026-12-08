@@ -23,13 +23,13 @@
     <div class="field-row">
       <div class="field">
         <label for="startTime">Start time</label>
-        <%# step 1800 means 30 minute steps, same as the booking slots %>
-        <input type="time" id="startTime" name="startTime" step="1800"
+        <%# rooms go in 30 minute steps (1800s), equipment in 1 hour steps (3600s), same as the booking slots %>
+        <input type="time" id="startTime" name="startTime" step="<%= booking.kind === 'equipment' ? 3600 : 1800 %>"
           value="<%= booking.startTime %>" required>
       </div>
       <div class="field">
         <label for="endTime">End time</label>
-        <input type="time" id="endTime" name="endTime" step="1800"
+        <input type="time" id="endTime" name="endTime" step="<%= booking.kind === 'equipment' ? 3600 : 1800 %>"
           value="<%= booking.endTime %>" required>
         <%# hidden until the script below finds a bad time %>
         <small class="field-error" id="time-error" hidden>End time must be after start time.</small>

@@ -23,7 +23,7 @@
         <a href="/bookings/mine">My bookings</a>
         <a href="/bookings">All bookings</a>
         <a href="/rules">Rules</a>
-        <span class="nav-user">Hi, <%= user.username %></span>
+        <span class="nav-user">Hi, <%= user.name || user.username %></span>
         <!-- Logout is a POST form: Passport's logout expects POST -->
         <form action="/logout" method="post" class="nav-logout">
           <button type="submit">Logout</button>

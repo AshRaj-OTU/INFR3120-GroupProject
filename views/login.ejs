@@ -3,15 +3,16 @@
 <h1>Log in</h1>
 
 <div class="panel form">
-  <%- include('partials/errors') %>
+  <% var formErrors = (locals.errors && locals.errors.length) ? locals.errors : (locals.error ? [locals.error] : []); %>
+  <%- include('partials/errors', { errors: formErrors }) %>
 
     <!-- confirms username is valid -->
     <form action="/login" method="post">
     <div class="field">
-        <label for="username">Username</label> 
-        <input type="text" id="username" name="username"
-        value="<%= typeof values !== 'undefined' && values.username ? values.username : '' %>"
-        autocomplete="username" required>
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email"
+        value="<%= typeof values !== 'undefined' && values.email ? values.email : '' %>"
+        autocomplete="email" required>
     </div>
 
     <!-- takes password and confirms if it is valid -->

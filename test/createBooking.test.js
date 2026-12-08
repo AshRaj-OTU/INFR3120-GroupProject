@@ -17,7 +17,7 @@ var model={
   }
 };
 var save=makeCreator(function(){return model;});
-var booking={bookingType:'room',resourceId:'room-101',studentName:'Test Student',
+var booking={userId:'507f1f77bcf86cd799439011',bookingType:'room',resourceId:'room-101',studentName:'Test Student',
   studentNumber:'100000001',email:'test@example.com',date:'2027-01-15',
   startTime:'10:00',endTime:'11:00'};
 async function test(){

@@ -5,7 +5,7 @@ var router = express.Router();
 
 // add ?loggedin=1 to any preview url to see the logged in nav
 router.use(function (req, res, next) {
-  if (req.query.loggedin === '1') res.locals.user = { username: 'testuser' };
+  if (req.query.loggedin === '1') res.locals.user = { name: 'testuser' };
   next();
 });
 
@@ -25,9 +25,9 @@ router.get('/login', function (req, res) {
   res.render('login', { title: 'Log in', errors: [] });
 });
 
-// login page after a failed login. the username should stay filled in
+// login page after a failed login. the email should stay filled in
 router.get('/login-error', function (req, res) {
-  res.render('login', { title: 'Log in', errors: ['Invalid username or password.'], values: { username: 'avi' } });
+  res.render('login', { title: 'Log in', errors: ['Invalid email or password.'], values: { email: 'avi@example.com' } });
 });
 
 // register page with no errors
@@ -35,33 +35,33 @@ router.get('/register', function (req, res) {
   res.render('register', { title: 'Register', errors: [] });
 });
 
-// register page when the username is taken. username and email stay filled in
+// register page when the email is taken. name and email stay filled in
 router.get('/register-error', function (req, res) {
-  res.render('register', { title: 'Register', errors: ['That username is already taken.'],
-    values: { username: 'avi', email: 'avi@example.com' } });
+  res.render('register', { title: 'Register', errors: ['Email is already registered.'],
+    values: { name: 'avi', email: 'avi@example.com' } });
 });
 
 // you have to be logged in to see these pages for real, so ts always sets the fake user
 router.get('/mine', function (req, res) {
-  res.locals.user = { username: 'testuser' };
+  res.locals.user = { name: 'testuser' };
   res.render('bookings/mine', { title: 'My bookings', bookings: fakeBookings });
 });
 
 // my bookings with nothing booked, to test the empty message
 router.get('/mine-empty', function (req, res) {
-  res.locals.user = { username: 'testuser' };
+  res.locals.user = { name: 'testuser' };
   res.render('bookings/mine', { title: 'My bookings', bookings: [] });
 });
 
 // edit page filled in with the first fake booking
 router.get('/edit', function (req, res) {
-  res.locals.user = { username: 'testuser' };
+  res.locals.user = { name: 'testuser' };
   res.render('bookings/edit', { title: 'Edit booking', booking: fakeBookings[0], errors: [] });
 });
 
 // edit page showing the error you'd get if the new time clashes with another booking
 router.get('/edit-error', function (req, res) {
-  res.locals.user = { username: 'testuser' };
+  res.locals.user = { name: 'testuser' };
   res.render('bookings/edit', { title: 'Edit booking', booking: fakeBookings[0],
     errors: ['This resource is already booked during that time.'] });
 });
