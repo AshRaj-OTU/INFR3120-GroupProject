@@ -1,3 +1,4 @@
+// Import packages for authentication and session management
 var session = require('express-session');
 var MongoStore = require('connect-mongo').MongoStore;
 var passport = require('./config/passport');
@@ -51,33 +52,49 @@ app.use(express.urlencoded({ extended: false }));
 
 // Configure login sessions
 var sessionOptions = {
+  // Use the secret from the environment variables to sign session cookies
   secret: process.env.SESSION_SECRET,
+
+  // Prevent saving sessions when no changes have been made
   resave: false,
+
+  // Prevent saving empty sessions
   saveUninitialized: false,
 
   cookie: {
+    // Prevent JavaScript from accessing the session cookie
     httpOnly: true,
+
+    // Require HTTPS for session cookies in production
     secure: isProduction,
+
+    // Restrict cookies on cross-site requests
     sameSite: 'lax',
+
+    // Set the session cookie to expire after 24 hours
     maxAge: 24 * 60 * 60 * 1000
   }
 };
 
-// Store sessions in MongoDB
+// Store user sessions in MongoDB if a connection string is available
 if (process.env.MONGODB_URI) {
   sessionOptions.store = MongoStore.create({
     mongoUrl: process.env.MONGODB_URI
   });
 }
 
+// Enable session management in Express
 app.use(session(sessionOptions));
 
 // Initialize Passport
 app.use(passport.initialize());
+
+// Allow Passport to maintain user authentication across requests
 app.use(passport.session());
 
 // Make logged-in user available to EJS pages
 app.use(function(req, res, next) {
+  // Set user to null if nobody is logged in
   res.locals.user = req.user || null;
   next();
 });
@@ -112,7 +129,7 @@ app.get('/health', function(req, res) {
   });
 });
 
-// Authentication routes
+// Connect the registration, login and logout routes to the application
 app.use('/', require('./routes/auth'));
 
 // Homepage routes

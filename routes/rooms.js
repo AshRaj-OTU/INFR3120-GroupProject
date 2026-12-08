@@ -4,6 +4,8 @@ var Booking=require('../lib/readBookings');
 var schedule=require('../lib/schedule');
 var createBooking=require('../lib/createBooking');
 var sendConfirmation=require('../lib/mailer');
+
+// Import middleware to protect booking routes
 var requireLogin=require('../middleware/requireLogin');
 
 router.get('/',function(req,res){
@@ -22,6 +24,8 @@ async function showForm(res,slot,values,errors){
   var max=schedule.maxDurationFor(slot.room.id,slot.date,slot.startMin,bookings);
   res.render('rooms/form',{title:'Book a study room',room:slot.room,date:slot.date,dateLabel:schedule.formatDate(slot.date),start:schedule.minutesToValue(slot.startMin),startLabel:schedule.formatMinutes(slot.startMin),durations:schedule.durationOptions(max),values:values,errors:errors});
 }
+
+// Require the user to log in before accessing the room booking form
 router.get('/book',requireLogin,async function(req,res,next){
   try{
     var slot=schedule.parseSlot(req.query);
@@ -29,6 +33,8 @@ router.get('/book',requireLogin,async function(req,res,next){
     await showForm(res,slot,{},[]);
   }catch(error){next(error);}
 });
+
+// Only allow authenticated users to submit room bookings
 router.post('/book',requireLogin,async function(req,res,next){
   try{
     var slot=schedule.parseSlot(req.body);
@@ -40,6 +46,7 @@ router.post('/book',requireLogin,async function(req,res,next){
     }
     var v=result.value;
     try{
+      // Use the logged-in user's ID to associate the booking with its owner
       var booking=await createBooking({userId:req.user._id,bookingType:'room',resourceId:v.room.id,resourceName:v.room.id,studentName:v.groupName,studentNumber:req.body.studentNumber,email:v.email,date:v.date,startTime:schedule.minutesToValue(v.startMin),endTime:schedule.minutesToValue(v.startMin+v.duration),title:v.groupName,people:v.people});
     }catch(error){
       if([400,409,503].includes(error.status)){
