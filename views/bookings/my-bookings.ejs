@@ -45,6 +45,8 @@
               <%# cancel is a POST form so a link click can't delete anything. the confirm popup double checks first %>
               <form action="/bookings/<%= b._id %>/delete" method="post" class="inline-form"
                 onsubmit="return confirm('Cancel this booking? This cannot be undone.');">
+                <%# ts token proves the form came from our site, the route rejects it without one %>
+                <input type="hidden" name="bookingToken" value="<%= bookingToken %>">
                 <button type="submit" class="button button-small button-danger">Cancel</button>
               </form>
             </td>

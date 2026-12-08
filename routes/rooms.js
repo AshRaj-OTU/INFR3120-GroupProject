@@ -4,7 +4,7 @@ var Booking=require('../lib/readBookings');
 var schedule=require('../lib/schedule');
 var createBooking=require('../lib/createBooking');
 var sendConfirmation=require('../lib/mailer');
-var requireLogin=require('../middleware/requirelogin');
+var requireLogin=require('../middleware/requireLogin');
 
 router.get('/',function(req,res){
   res.render('rooms/index',{title:'Book a study room',rooms:schedule.ROOMS,dates:schedule.getBookableDates()});

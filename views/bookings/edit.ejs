@@ -14,6 +14,8 @@
 
   <%# form sends to the edit route with the booking id in the url %>
   <form action="/bookings/<%= booking._id %>/edit" method="post" id="edit-form">
+    <%# ts token proves the form came from our site, the route rejects it without one %>
+    <input type="hidden" name="bookingToken" value="<%= bookingToken %>">
     <%# every field starts filled in with the booking's current values %>
     <div class="field">
       <label for="date">Date</label>
@@ -36,15 +38,11 @@
       </div>
     </div>
 
-    <div class="field">
-      <label for="title">Description</label>
-      <%# maxlength 40 matches the limit in the equipment route %>
-      <input type="text" id="title" name="title" maxlength="40"
-        value="<%= booking.title || '' %>" required>
-    </div>
+    <%# the edit route only saves the date and times, so the description just shows here and can't be changed %>
+    <p class="booking-summary"><strong>Description:</strong> <%= booking.title || '' %></p>
 
     <button class="button" type="submit">Save changes</button>
-    <a class="button button-outline" href="/bookings/mine">Back</a>
+    <a class="button button-outline" href="/bookings/my">Back</a>
   </form>
 </div>
 

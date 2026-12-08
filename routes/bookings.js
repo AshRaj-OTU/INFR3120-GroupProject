@@ -1,26 +1,23 @@
-// The table of all upcoming bookings, and the confirmation page shown right
-// after a booking is made.
-
 var express = require('express');
 var router = express.Router();
 
-var mongoose = require('mongoose');
 var Booking = require('../lib/readBookings');
-var BookingModel = require('../models/booking');
 var schedule = require('../lib/equipmentSchedule');
 var roomSchedule = require('../lib/schedule');
+var mongoose = require('mongoose');
+var crypto = require('crypto');
+var BookingModel = require('../models/booking');
 var validateBooking = require('../lib/validateBooking');
-var overlapQuery = require('../lib/createBooking').overlapQuery;
-var requireLogin = require('../middleware/requirelogin');
+var createBooking = require('../lib/createBooking');
+var requireLogin = require('../middleware/requireLogin');
 
-/* GET /bookings : every upcoming booking, in a table. */
+// Display all upcoming bookings
 router.get('/', async function(req, res, next) {
   try {
-    // Dates are "YYYY-MM-DD" strings, so $gte (greater than or equal) on the
-    // text also means "today or later".
-    var bookings = await Booking.find({ date: { $gte: schedule.todayString() } });
+    var bookings = await Booking.find({
+      date: { $gte: schedule.todayString() }
+    });
 
-    // earliest date first, and earliest start time when two are on the same day
     bookings.sort(function(a, b) {
       if (a.date < b.date) return -1;
       else if (a.date > b.date) return 1;
@@ -29,22 +26,29 @@ router.get('/', async function(req, res, next) {
       else return 0;
     });
 
-    res.render('bookings/index', { title: 'All bookings', bookings: bookings });
+    res.render('bookings/index', {
+      title: 'All bookings',
+      bookings: bookings
+    });
+
   } catch (err) {
     next(err);
   }
 });
 
-/* GET /bookings/confirmation/:id : the "you're booked" page. */
+// Booking confirmation page
 router.get('/confirmation/:id', async function(req, res, next) {
   try {
-    // A MongoDB _id is 24 hex characters. Anything else can never match a
-    // booking, so go straight to the 404 page instead of querying.
-    if (!/^[0-9a-fA-F]{24}$/.test(req.params.id)) return next();
+    if (!/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
+      return next();
+    }
 
-    // find() always gives back an array, so take the first (and only) match.
-    var results = await Booking.find({ _id: req.params.id });
+    var results = await Booking.find({
+      _id: req.params.id
+    });
+
     var booking = results[0];
+
     if (!booking) return next();
 
     res.render('bookings/confirmation', {
@@ -52,159 +56,290 @@ router.get('/confirmation/:id', async function(req, res, next) {
       booking: booking,
       mailed: req.query.mailed === '1'
     });
+
   } catch (err) {
     next(err);
   }
 });
 
-// my bookings, edit and delete. every route below needs you logged in (requireLogin)
-
-// sorts by date, and by start time when two are on the same day
-function byDateThenStart(a, b) {
-  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
-  return a.start - b.start;
-}
-
-function isObjectId(id) {
-  return /^[0-9a-fA-F]{24}$/.test(id);
-}
-
-function dbOffline() {
-  var error = new Error('Database is offline. Bookings cannot be changed in preview mode.');
-  error.status = 503;
+// Generate an error with a status code
+function fail(status, message) {
+  var error = new Error(message);
+  error.status = status;
   return error;
 }
 
-// ts only finds the booking if it's yours. someone else's booking and a fake id
-// both give back null, so you get the same 404 either way and can't tell which ids are real
-async function findOwnBooking(req) {
-  if (!isObjectId(req.params.id)) return null;
-  if (mongoose.connection.readyState !== 1) throw dbOffline();
-  return await BookingModel.findOne({ _id: req.params.id, userId: req.user._id });
+// Check authentication and database connection
+function checkReady(req, res, next) {
+  if (!req.user || !req.user._id || !req.session) {
+    return next(fail(401, 'Login required.'));
+  }
+
+  if (
+    !BookingModel.schema.path('userId') ||
+    mongoose.connection.readyState !== 1
+  ) {
+    return next(fail(503, 'Personal bookings are unavailable.'));
+  }
+
+  next();
 }
 
-function toMinutes(time) {
-  var parts = String(time).split(':');
+// Verify booking ownership
+function ownerQuery(req) {
+  if (!/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
+    throw fail(404, 'Booking not found.');
+  }
+
+  return {
+    _id: req.params.id,
+    userId: req.user._id
+  };
+}
+
+// Generate security token for booking forms
+function bookingToken(req) {
+  if (!req.session.bookingToken) {
+    req.session.bookingToken = crypto
+      .randomBytes(32)
+      .toString('hex');
+  }
+
+  return req.session.bookingToken;
+}
+
+// Verify security token
+function verifyToken(req, res, next) {
+  var token = req.body && req.body.bookingToken;
+
+  if (
+    typeof token !== 'string' ||
+    !req.session.bookingToken ||
+    token !== req.session.bookingToken
+  ) {
+    return next(
+      fail(403, 'Invalid booking request. Reload the page and try again.')
+    );
+  }
+
+  next();
+}
+
+// Convert time into minutes
+function minutes(time) {
+  var parts = time.split(':');
+
   return Number(parts[0]) * 60 + Number(parts[1]);
 }
 
-// same rules as the rooms and equipment routes so an edit can't sneak past them.
-// open 9am to 9pm, rooms go in 30 min steps up to 2 hrs, equipment in 1 hr steps up to 3 hrs
-function checkBookingRules(b) {
-  var errors = [];
-  var start = toMinutes(b.startTime);
-  var end = toMinutes(b.endTime);
-  var length = end - start;
-  var isRoom = b.bookingType === 'room';
-  var dateOk = isRoom ? roomSchedule.isDateBookable(b.date) : schedule.isBookableDate(b.date);
+// Validate updated booking information
+function validateEdit(booking, input) {
+  var updated = validateBooking(
+    Object.assign({}, booking.toObject(), {
+      date: input.date,
+      startTime: input.startTime,
+      endTime: input.endTime
+    })
+  );
 
-  if (!dateOk) errors.push('Pick a date between today and one week from now.');
-  if (start < 540 || end > 1260) errors.push('Bookings must be between 9:00 AM and 9:00 PM.');
-  if (isRoom && (start % 30 !== 0 || end % 30 !== 0 || length > 120))
-    errors.push('Study rooms are booked in 30 minute steps, up to 2 hours.');
-  if (!isRoom && (start % 60 !== 0 || end % 60 !== 0 || length > 180))
-    errors.push('Equipment is booked in 1 hour steps, up to 3 hours.');
-  if (dateOk && roomSchedule.at(b.date, start) <= new Date()) errors.push('That start time has already passed.');
-  return errors;
+  var start = minutes(updated.startTime);
+  var end = minutes(updated.endTime);
+  var duration = end - start;
+
+  // Check opening hours and prevent past bookings
+  if (
+    start < 540 ||
+    end > 1260 ||
+    roomSchedule.at(updated.date, start) <= new Date()
+  ) {
+    throw fail(
+      400,
+      'Choose a future time between 9 AM and 9 PM.'
+    );
+  }
+
+  // Study room validation
+  if (updated.bookingType === 'room') {
+    if (
+      !roomSchedule.isDateBookable(updated.date) ||
+      start % 30 !== 0 ||
+      ![30, 60, 90, 120].includes(duration)
+    ) {
+      throw fail(
+        400,
+        'Invalid room date, start time or duration.'
+      );
+    }
+
+  // Equipment booking validation
+  } else if (
+    !schedule.isBookableDate(updated.date) ||
+    !schedule.slotStarts().includes(start) ||
+    ![60, 120, 180].includes(duration)
+  ) {
+    throw fail(
+      400,
+      'Invalid equipment date, start time or duration.'
+    );
+  }
+
+  return updated;
 }
 
-/* GET /bookings/mine : your upcoming bookings, nobody else's */
-router.get('/mine', requireLogin, async function(req, res, next) {
-  try {
-    var bookings = await Booking.find({
-      userId: req.user._id,
-      date: { $gte: schedule.todayString() }
-    });
-    bookings.sort(byDateThenStart);
-    res.render('bookings/mine', { title: 'My bookings', bookings: bookings });
-  } catch (err) {
-    next(err);
-  }
-});
-
-/* GET /bookings/:id/edit : the edit form, only if the booking is yours */
-router.get('/:id/edit', requireLogin, async function(req, res, next) {
-  try {
-    var booking = await findOwnBooking(req);
-    if (!booking) return next(); // not yours or doesn't exist, so 404
-    res.render('bookings/edit', { title: 'Edit booking', booking: Booking.display(booking), errors: [] });
-  } catch (err) {
-    next(err);
-  }
-});
-
-/* POST /bookings/:id/edit : checks the new date, times and description, then saves */
-router.post('/:id/edit', requireLogin, async function(req, res, next) {
-  try {
-    var booking = await findOwnBooking(req);
-    if (!booking) return next(); // not yours or doesn't exist, so 404
-
-    var title = String(req.body.title || '').trim();
-    var current = booking.toObject();
-
-    // you can only change the date, times and description. who owns it, the type and the
-    // room or item always come from the saved booking, so editing the form html can't change them
-    var input = Object.assign({}, current, {
-      userId: String(current.userId),
-      date: String(req.body.date || ''),
-      startTime: String(req.body.startTime || ''),
-      endTime: String(req.body.endTime || ''),
-      title: title
-    });
-    if (input.bookingType === 'equipment') input.studentName = title || input.studentName;
-
-    var errors = [];
-    var updated = null;
-    if (!title || title.length > 40) errors.push('Enter a description of 1 to 40 characters.');
+// My Bookings
+// GET /bookings/my
+router.get(
+  '/my',
+  requireLogin,
+  checkReady,
+  async function(req, res, next) {
     try {
-      updated = validateBooking(input);
-    } catch (e) {
-      if (e.status !== 400) throw e;
-      errors.push(e.message);
-    }
-    if (updated && !errors.length) errors = errors.concat(checkBookingRules(updated));
-
-    if (!errors.length) {
-      // make sure the new time doesn't clash with another booking. $ne skips ts booking itself
-      var clashQuery = Object.assign(overlapQuery(updated), { _id: { $ne: booking._id } });
-      if (await BookingModel.findOne(clashQuery)) {
-        errors.push('This resource is already booked during that time.');
-      }
-    }
-
-    if (errors.length) {
-      res.status(400);
-      var shown = Object.assign(Booking.display(booking), {
-        date: input.date, startTime: input.startTime, endTime: input.endTime, title: title
+      var records = await BookingModel.find({
+        userId: req.user._id
+      }).sort({
+        date: 1,
+        startTime: 1
       });
-      return res.render('bookings/edit', { title: 'Edit booking', booking: shown, errors: errors });
+
+      res.render('bookings/my-bookings', {
+        title: 'My Bookings',
+        bookings: records.map(Booking.display),
+        bookingToken: bookingToken(req)
+      });
+
+    } catch (err) {
+      next(err);
     }
-
-    booking.date = updated.date;
-    booking.startTime = updated.startTime;
-    booking.endTime = updated.endTime;
-    booking.title = updated.title;
-    if (booking.bookingType === 'equipment') booking.studentName = updated.studentName;
-    await booking.save();
-
-    res.redirect('/bookings/mine');
-  } catch (err) {
-    next(err);
   }
-});
+);
 
-/* POST /bookings/:id/delete : cancels a booking, only if it's yours */
-router.post('/:id/delete', requireLogin, async function(req, res, next) {
-  try {
-    if (!isObjectId(req.params.id)) return next();
-    if (mongoose.connection.readyState !== 1) throw dbOffline();
-    // userId is in the filter, so ts can only ever delete your own booking
-    var result = await BookingModel.deleteOne({ _id: req.params.id, userId: req.user._id });
-    if (result.deletedCount === 0) return next(); // not yours or doesn't exist, so 404
-    res.redirect('/bookings/mine');
-  } catch (err) {
-    next(err);
+// Display edit booking page
+// GET /bookings/:id/edit
+router.get(
+  '/:id/edit',
+  requireLogin,
+  checkReady,
+  async function(req, res, next) {
+    try {
+      var booking = await BookingModel.findOne(
+        ownerQuery(req)
+      );
+
+      if (!booking) {
+        throw fail(404, 'Booking not found.');
+      }
+
+      res.render('bookings/edit', {
+        title: 'Edit Booking',
+        booking: Booking.display(booking),
+        bookingToken: bookingToken(req)
+      });
+
+    } catch (err) {
+      next(err);
+    }
   }
-});
+);
+
+// Update an existing booking
+// POST /bookings/:id/edit
+router.post(
+  '/:id/edit',
+  requireLogin,
+  checkReady,
+  verifyToken,
+  async function(req, res, next) {
+    try {
+      await createBooking.withBookingLock(async function() {
+
+        // Verify the booking belongs to the logged-in user
+        var query = ownerQuery(req);
+
+        var booking = await BookingModel.findOne(query);
+
+        if (!booking) {
+          throw fail(404, 'Booking not found.');
+        }
+
+        // Validate updated booking details
+        var updated = validateEdit(
+          booking,
+          req.body || {}
+        );
+
+        // Check for overlapping bookings
+        // Exclude the current booking from the check
+        var conflict = await BookingModel.findOne(
+          Object.assign(
+            createBooking.overlapQuery(updated),
+            {
+              _id: { $ne: booking._id }
+            }
+          )
+        );
+
+        if (conflict) {
+          throw fail(
+            409,
+            'This resource is already booked during that time.'
+          );
+        }
+
+        // Update booking in MongoDB
+        var result = await BookingModel.updateOne(
+          query,
+          {
+            $set: {
+              date: updated.date,
+              startTime: updated.startTime,
+              endTime: updated.endTime
+            }
+          },
+          {
+            runValidators: true
+          }
+        );
+
+        if (!result.matchedCount) {
+          throw fail(404, 'Booking not found.');
+        }
+      });
+
+      res.redirect(303, '/bookings/my');
+
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Delete or cancel a booking
+// POST /bookings/:id/delete
+router.post(
+  '/:id/delete',
+  requireLogin,
+  checkReady,
+  verifyToken,
+  async function(req, res, next) {
+    try {
+      await createBooking.withBookingLock(async function() {
+
+        // Only the booking owner can delete it
+        var booking = await BookingModel.findOneAndDelete(
+          ownerQuery(req)
+        );
+
+        if (!booking) {
+          throw fail(404, 'Booking not found.');
+        }
+      });
+
+      res.redirect(303, '/bookings/my');
+
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 module.exports = router;

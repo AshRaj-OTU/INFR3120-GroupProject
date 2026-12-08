@@ -9,7 +9,7 @@ var schedule = require('../lib/equipmentSchedule');
 var createBooking = require('../lib/createBooking');
 var roomSchedule=require('../lib/schedule');
 var sendConfirmation=require('../lib/mailer');
-var requireLogin=require('../middleware/requirelogin');
+var requireLogin=require('../middleware/requireLogin');
 
 function findLab(id) {
   return config.labs.find(function(lab) { return lab.id === id; });

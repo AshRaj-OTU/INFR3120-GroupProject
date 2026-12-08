@@ -44,25 +44,25 @@ router.get('/register-error', function (req, res) {
 // you have to be logged in to see these pages for real, so ts always sets the fake user
 router.get('/mine', function (req, res) {
   res.locals.user = { name: 'testuser' };
-  res.render('bookings/mine', { title: 'My bookings', bookings: fakeBookings });
+  res.render('bookings/my-bookings', { title: 'My bookings', bookings: fakeBookings, bookingToken: 'preview' });
 });
 
 // my bookings with nothing booked, to test the empty message
 router.get('/mine-empty', function (req, res) {
   res.locals.user = { name: 'testuser' };
-  res.render('bookings/mine', { title: 'My bookings', bookings: [] });
+  res.render('bookings/my-bookings', { title: 'My bookings', bookings: [], bookingToken: 'preview' });
 });
 
 // edit page filled in with the first fake booking
 router.get('/edit', function (req, res) {
   res.locals.user = { name: 'testuser' };
-  res.render('bookings/edit', { title: 'Edit booking', booking: fakeBookings[0], errors: [] });
+  res.render('bookings/edit', { title: 'Edit booking', booking: fakeBookings[0], errors: [], bookingToken: 'preview' });
 });
 
 // edit page showing the error you'd get if the new time clashes with another booking
 router.get('/edit-error', function (req, res) {
   res.locals.user = { name: 'testuser' };
-  res.render('bookings/edit', { title: 'Edit booking', booking: fakeBookings[0],
+  res.render('bookings/edit', { title: 'Edit booking', booking: fakeBookings[0], bookingToken: 'preview',
     errors: ['This resource is already booked during that time.'] });
 });
 
